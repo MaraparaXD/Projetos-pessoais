@@ -1,0 +1,20 @@
+[Unit]
+Description=Ashley - instalacao independente
+After=network.target postgresql.service
+
+[Service]
+WorkingDirectory=/opt/ashley
+EnvironmentFile=/opt/ashley/.env
+ExecStart=/opt/ashley/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+User=ashley
+Group=ashley
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/ashley/dados
+
+[Install]
+WantedBy=multi-user.target

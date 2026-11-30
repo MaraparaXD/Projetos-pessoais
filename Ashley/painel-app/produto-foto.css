@@ -1,0 +1,14 @@
+.ashley-product-photo{grid-column:1/-1;min-width:0;display:grid;gap:10px}
+.ashley-product-photo-label{display:block;color:#64748b;font-size:14px;font-weight:600}
+.dark .ashley-product-photo-label{color:#6ee7b7}
+.ashley-product-photo-help{margin:0;font-size:13px;line-height:1.5;color:#64748b;max-width:65ch}
+.dark .ashley-product-photo-help{color:#a7f3d0}
+.ashley-product-photo input[type=file]{max-width:100%;min-width:0;min-height:44px;padding:8px;font-size:14px}
+.ashley-product-photo input::file-selector-button{font:inherit;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px;margin-right:10px;background:#fff;cursor:pointer}
+.dark .ashley-product-photo input::file-selector-button{border-color:#047857;background:#064e3b;color:#ecfdf5}
+.ashley-product-photo-preview{display:block;width:160px;height:160px;max-width:100%;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:8px}
+.dark .ashley-product-photo-preview{background:#064e3b;border-color:#047857}
+.ashley-product-photo-name{margin:0;font-size:13px;overflow-wrap:anywhere}
+.ashley-product-photo-error{margin:0;font-size:14px;color:#b42318}
+.dark .ashley-product-photo-error{color:#ffb4ab}
+.ashley-product-photo-actions{display:flex;flex-wrap:wrap;gap:8px}

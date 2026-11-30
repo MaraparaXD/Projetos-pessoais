@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+httpx
+psycopg2-binary
+python-dotenv
+schedule
+pywebpush==2.5.0
+Pillow>=13.0.0,<14
+tzdata; sys_platform == "win32"

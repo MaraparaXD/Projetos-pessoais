@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#065f46">
+    <title>Foto do pedido · Sua empresa</title>
+    <link rel="icon" type="image/png" href="/painel-app/logo-empresa-64.png">
+    <link rel="apple-touch-icon" href="/painel-app/logo-empresa-192.png">
+    <style>
+        /* Página de celular da equipe: foto do pedido pronto → cliente no WhatsApp.
+           Sem dependências externas (abre rápido mesmo com sinal fraco na loja). */
+        :root {
+            --verde: #059669; --verde-escuro: #065f46; --verde-claro: #ecfdf5;
+            --tinta: #0f172a; --cinza: #64748b; --linha: #e2e8f0; --fundo: #f8fafc;
+            --erro: #e11d48; --erro-claro: #fff1f2; --ambar: #b45309; --ambar-claro: #fffbeb;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: var(--fundo); color: var(--tinta); -webkit-font-smoothing: antialiased;
+            min-height: 100vh; padding-bottom: env(safe-area-inset-bottom);
+        }
+        header {
+            position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
+            padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top));
+            background: var(--verde-escuro); color: #fff;
+        }
+        header img { width: 34px; height: 34px; border-radius: 50%; background: #fff; }
+        header .titulo { flex: 1; line-height: 1.15; }
+        header .titulo b { display: block; font-size: 16px; }
+        header .titulo span { font-size: 12px; opacity: .8; }
+        main { max-width: 560px; margin: 0 auto; padding: 16px; }
+        .oculto { display: none !important; }
+        .cartao {
+            background: #fff; border: 1px solid var(--linha); border-radius: 18px;
+            padding: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        }
+        h1 { font-size: 22px; margin: 4px 0 4px; }
+        p.sub { color: var(--cinza); margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
+        label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
+                letter-spacing: .04em; color: var(--cinza); margin: 14px 0 6px; }
+        input, textarea {
+            width: 100%; font: inherit; font-size: 16px; color: var(--tinta);
+            border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; background: #fff;
+        }
+        input:focus, textarea:focus { outline: 2px solid var(--verde); outline-offset: 1px; border-color: transparent; }
+        textarea { resize: none; min-height: 72px; }
+        .botao {
+            display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px;
+            font: inherit; font-size: 16px; font-weight: 700; border: 0; border-radius: 14px;
+            padding: 15px 18px; cursor: pointer; transition: transform .08s, background .15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .botao:active { transform: scale(.98); }
+        .botao:disabled { opacity: .55; cursor: default; transform: none; }
+        .primario { background: var(--verde); color: #fff; }
+        .primario:hover { background: var(--verde-escuro); }
+        .secundario { background: #fff; color: var(--verde-escuro); border: 1px solid var(--linha); }
+        .icone { width: 20px; height: 20px; flex-shrink: 0; }
+        .botao-icone { background: transparent; border: 0; color: inherit; padding: 8px; border-radius: 10px; cursor: pointer; display: flex; }
+        .botao-icone:hover { background: rgba(255, 255, 255, .12); }
+        .linha-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+        .busca { position: relative; margin-bottom: 12px; }
+        .busca svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--cinza); }
+        .busca input { padding-left: 42px; }
+        .lista { display: flex; flex-direction: column; gap: 10px; }
+        .pedido {
+            display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%;
+            background: #fff; border: 1px solid var(--linha); border-radius: 16px; padding: 14px;
+            font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        .pedido:active { background: var(--verde-claro); }
+        .numero {
+            flex-shrink: 0; min-width: 54px; text-align: center; font-weight: 800; font-size: 15px;
+            background: var(--verde-claro); color: var(--verde-escuro); border-radius: 12px; padding: 10px 6px;
+        }
+        .pedido .info { flex: 1; min-width: 0; }
+        .pedido .nome { font-weight: 700; font-size: 15px; }
+        .pedido .itens { color: var(--cinza); font-size: 13px; margin-top: 2px;
+                         overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+                         -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .etiqueta { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px;
+                    background: #f1f5f9; color: #334155; display: inline-flex; align-items: center; gap: 4px; }
+        .etiqueta.verde { background: var(--verde-claro); color: var(--verde-escuro); }
+        .etiqueta.ambar { background: var(--ambar-claro); color: var(--ambar); }
+        .etiqueta svg { width: 13px; height: 13px; }
+        .vazio { text-align: center; color: var(--cinza); padding: 28px 8px; font-size: 14px; }
+        .previa {
+            margin-top: 14px; border-radius: 16px; overflow: hidden; background: #0f172a;
+            display: flex; justify-content: center;
+        }
+        .previa img { max-width: 100%; max-height: 62vh; display: block; }
+        .legenda {
+            margin-top: 12px; background: #dcf8c6; border-radius: 12px; padding: 10px 12px;
+            font-size: 14px; white-space: pre-wrap; line-height: 1.4; color: #111;
+        }
+        .legenda small { display: block; color: #475569; font-size: 11px; font-weight: 700;
+                         text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+        .aviso { margin-top: 14px; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+        .aviso.erro { background: var(--erro-claro); color: var(--erro); }
+        .aviso.ok { background: var(--verde-claro); color: var(--verde-escuro); }
+        .voltar { display: inline-flex; align-items: center; gap: 6px; color: var(--verde-escuro);
+                  font-weight: 700; font-size: 14px; background: none; border: 0; padding: 4px 0 12px; cursor: pointer; }
+        .feito { text-align: center; padding: 28px 12px 12px; }
+        .feito .circulo { width: 76px; height: 76px; border-radius: 50%; background: var(--verde);
+                          color: #fff; display: grid; place-items: center; margin: 0 auto 14px; }
+        .feito .circulo svg { width: 40px; height: 40px; }
+        .girando { animation: girar 1s linear infinite; }
+        @keyframes girar { to { transform: rotate(360deg); } }
+        input[type=file] { display: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="/painel-app/logo-empresa-192.png" alt="">
+        <div class="titulo"><b>Foto do pedido</b><span id="quem">Sua empresa</span></div>
+        <button id="btn-sair" class="botao-icone oculto" title="Sair" aria-label="Sair">
+            <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+    </header>
+
+    <main>
+        <!-- 1) Login com o mesmo usuário do painel -->
+        <section id="tela-login" class="oculto">
+            <h1>Entrar</h1>
+            <p class="sub">Use o mesmo usuário e senha do painel da Ashley.</p>
+            <form id="form-login" class="cartao" autocomplete="on">
+                <label for="usuario" style="margin-top:0">Usuário</label>
+                <input id="usuario" name="username" autocomplete="username" autocapitalize="none" required>
+                <label for="senha">Senha</label>
+                <input id="senha" name="password" type="password" autocomplete="current-password" required>
+                <div id="campo-codigo" class="oculto">
+                    <label for="codigo">Código de verificação</label>
+                    <input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos">
+                </div>
+                <div style="margin-top:16px"><button class="botao primario" id="btn-entrar" type="submit">Entrar</button></div>
+                <div id="erro-login" class="aviso erro oculto"></div>
+            </form>
+        </section>
+
+        <!-- 2) Escolher o pedido -->
+        <section id="tela-pedidos" class="oculto">
+            <h1>Qual pedido?</h1>
+            <p class="sub">Toque no pedido que ficou pronto para fotografar e mandar a foto ao cliente.</p>
+            <div class="busca">
+                <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="busca" type="search" inputmode="search" placeholder="Nº do pedido ou nome do cliente">
+            </div>
+            <div id="lista" class="lista"></div>
+        </section>
+
+        <!-- 3) Fotografar e enviar -->
+        <section id="tela-foto" class="oculto">
+            <button class="voltar" id="btn-voltar" type="button">
+                <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                Trocar de pedido
+            </button>
+            <div class="cartao">
+                <div style="display:flex;gap:12px;align-items:flex-start">
+                    <div class="numero" id="foto-numero"></div>
+                    <div style="flex:1;min-width:0">
+                        <div class="nome" id="foto-cliente" style="font-weight:700"></div>
+                        <div id="foto-itens" style="color:var(--cinza);font-size:13px;margin-top:2px"></div>
+                    </div>
+                </div>
+
+                <div class="linha-botoes" id="botoes-foto">
+                    <button class="botao primario" type="button" id="btn-camera">
+                        <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                        Tirar foto
+                    </button>
+                    <button class="botao secundario" type="button" id="btn-galeria">
+                        <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+                        Galeria
+                    </button>
+                </div>
+                <input type="file" id="arquivo-camera" accept="image/*" capture="environment">
+                <input type="file" id="arquivo-galeria" accept="image/*">
+
+                <div id="bloco-previa" class="oculto">
+                    <div class="previa"><img id="previa" alt="Prévia da foto"></div>
+                    <label for="obs">Observação para o cliente (opcional)</label>
+                    <textarea id="obs" maxlength="300" placeholder="Ex.: saiu para entrega agora"></textarea>
+                    <div class="legenda"><small>O cliente vai receber</small><span id="legenda"></span></div>
+                    <div style="margin-top:14px">
+                        <button class="botao primario" type="button" id="btn-enviar">
+                            <svg class="icone" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.5 21 3l-7 18-3-7-7.5-2.5Z"/></svg>
+                            Enviar para o cliente
+                        </button>
+                    </div>
+                </div>
+                <div id="erro-foto" class="aviso erro oculto"></div>
+            </div>
+        </section>
+
+        <!-- 4) Enviado -->
+        <section id="tela-enviado" class="oculto">
+            <div class="cartao feito">
+                <div class="circulo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+                <h1>Foto enviada</h1>
+                <p class="sub" id="texto-enviado"></p>
+                <div class="linha-botoes">
+                    <button class="botao secundario" type="button" id="btn-outra-foto">Outra foto</button>
+                    <button class="botao primario" type="button" id="btn-outro-pedido">Outro pedido</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const TELAS = ["tela-login", "tela-pedidos", "tela-foto", "tela-enviado"];
+    const STATUS = {
+        novo: "Novo", em_checkout: "Em checkout", confirmado: "Confirmado",
+        em_entrega: "Saiu para entrega", pronto_retirada: "Pronto p/ retirada", entregue: "Entregue",
+    };
+    const ICONE_FOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+    let pedidos = [], atual = null, foto = null, enviando = false;
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const lista = (v) => { if (typeof v === "string") { try { return JSON.parse(v); } catch { return []; } } return v || []; };
+    function mostrar(tela) {
+        TELAS.forEach((t) => $(t).classList.toggle("oculto", t !== tela));
+        window.scrollTo(0, 0);
+    }
+    function aviso(id, texto) { const el = $(id); el.textContent = texto || ""; el.classList.toggle("oculto", !texto); }
+    async function api(url, opcoes = {}) {
+        const r = await fetch(url, { credentials: "same-origin", ...opcoes });
+        // 401 no login = senha errada (mensagem do servidor); nas outras rotas = sessão vencida
+        if (r.status === 401 && url !== "/api/login") { await iniciar(); throw new Error("Sua sessão expirou. Entre de novo."); }
+        let dados = null;
+        try { dados = await r.json(); } catch { /* corpo vazio ou HTML (ex.: 413 do Nginx) */ }
+        if (!r.ok) throw new Error((dados && dados.detail) || (r.status === 413 ? "Foto grande demais." : "Não deu certo (" + r.status + "). Tente de novo."));
+        return dados;
+    }
+
+    /* ── Login ── */
+    async function iniciar() {
+        const r = await fetch("/api/sessao", { credentials: "same-origin" });
+        if (r.ok) {
+            const d = await r.json();
+            $("quem").textContent = d.usuario ? "Conectado como " + d.usuario : "Sua empresa";
+            $("btn-sair").classList.remove("oculto");
+            await carregarPedidos();
+            const pedir = new URLSearchParams(location.search).get("pedido");
+            const alvo = pedir && pedidos.find((p) => String(p.id) === pedir);
+            if (alvo) abrirPedido(alvo); else mostrar("tela-pedidos");
+            return;
+        }
+        $("btn-sair").classList.add("oculto");
+        try {
+            const c = await (await fetch("/api/login/config")).json();
+            $("campo-codigo").classList.toggle("oculto", !c.mfa_ativo);
+        } catch { /* sem 2 fatores */ }
+        mostrar("tela-login");
+    }
+    $("form-login").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        aviso("erro-login", "");
+        $("btn-entrar").disabled = true;
+        try {
+            await api("/api/login", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario: $("usuario").value.trim(), senha: $("senha").value, codigo: $("codigo").value.trim() }),
+            });
+            $("senha").value = ""; $("codigo").value = "";
+            await iniciar();
+        } catch (err) { aviso("erro-login", err.message); }
+        finally { $("btn-entrar").disabled = false; }
+    });
+    $("btn-sair").addEventListener("click", async () => {
+        try { await fetch("/api/logout", { method: "POST", credentials: "same-origin" }); } catch { /* ok */ }
+        await iniciar();
+    });
+
+    /* ── Pedidos ── */
+    async function carregarPedidos() {
+        const todos = await api("/api/pedidos");
+        pedidos = (todos || [])
+            .filter((p) => !["cancelado", "expirado"].includes(p.status))
+            .sort((a, b) => b.id - a.id)
+            .slice(0, 60);
+        desenharLista();
+    }
+    function desenharLista() {
+        const termo = $("busca").value.trim().toLowerCase().replace(/^#/, "");
+        const filtrados = pedidos.filter((p) => !termo || String(p.id).startsWith(termo)
+            || (p.nome_cliente || "").toLowerCase().includes(termo));
+        if (!filtrados.length) {
+            const numero = /^\d+$/.test(termo);
+            $("lista").innerHTML = '<div class="vazio">' + (numero
+                ? 'Pedido Nº ' + esc(termo) + ' não está entre os recentes.<br><br><button class="botao secundario" type="button" id="btn-numero">Usar o Nº ' + esc(termo) + ' mesmo assim</button>'
+                : "Nenhum pedido encontrado.") + "</div>";
+            if (numero) $("btn-numero").onclick = () => abrirPedido({ id: Number(termo), nome_cliente: "", itens: [], fotos: [] });
+            return;
+        }
+        $("lista").innerHTML = filtrados.map((p) => {
+            const itens = lista(p.itens).map((i) => i.qtd + "× " + i.nome).join(", ");
+            const fotos = lista(p.fotos).length;
+            const entrega = lista(p.entrega);
+            return '<button class="pedido" type="button" data-id="' + p.id + '">'
+                + '<div class="numero">#' + p.id + "</div>"
+                + '<div class="info"><div class="nome">' + esc(p.nome_cliente || "Cliente " + String(p.telefone || "").slice(-4)) + "</div>"
+                + '<div class="itens">' + esc(itens || "Sem itens") + "</div>"
+                + '<div class="etiquetas"><span class="etiqueta">' + esc(STATUS[p.status] || p.status) + "</span>"
+                + (entrega && entrega.tipo ? '<span class="etiqueta">' + (entrega.tipo === "entrega" ? "Entrega" : "Retirada") + "</span>" : "")
+                + (fotos ? '<span class="etiqueta verde">' + ICONE_FOTO + fotos + (fotos === 1 ? " foto enviada" : " fotos enviadas") + "</span>" : "")
+                + "</div></div></button>";
+        }).join("");
+        $("lista").querySelectorAll(".pedido").forEach((b) => {
+            b.onclick = () => abrirPedido(pedidos.find((p) => String(p.id) === b.dataset.id));
+        });
+    }
+    $("busca").addEventListener("input", desenharLista);
+
+    /* ── Foto ── */
+    /* Prévia fiel ao que o cliente recebe: texto do servidor (loja.json pode
+       personalizar) + observação; *negrito* como o WhatsApp mostra. */
+    let legendaBase = "";
+    function desenharLegenda() {
+        const obs = $("obs").value.trim();
+        const texto = legendaBase + (obs ? "\n\n" + obs : "");
+        $("legenda").innerHTML = esc(texto).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
+    }
+    function abrirPedido(p) {
+        atual = p; foto = null; legendaBase = "";
+        api("/api/pedidos/" + p.id + "/foto/legenda")
+            .then((d) => { if (atual === p) { legendaBase = d.legenda || ""; desenharLegenda(); } })
+            .catch(() => {});
+        $("foto-numero").textContent = "#" + p.id;
+        $("foto-cliente").textContent = p.nome_cliente || ("Pedido Nº " + p.id);
+        $("foto-itens").textContent = lista(p.itens).map((i) => i.qtd + "× " + i.nome).join(", ");
+        $("obs").value = "";
+        $("bloco-previa").classList.add("oculto");
+        aviso("erro-foto", "");
+        mostrar("tela-foto");
+    }
+    $("btn-voltar").onclick = () => { history.replaceState(null, "", location.pathname); mostrar("tela-pedidos"); };
+    $("btn-camera").onclick = () => $("arquivo-camera").click();
+    $("btn-galeria").onclick = () => $("arquivo-galeria").click();
+
+    /* Reduz no próprio celular: lado maior até 1600 px e no máximo ~1,5 MB
+       (fotos de celular têm 3–8 MB; o servidor aceita até 2 MB por envio). */
+    async function reduzir(arquivo) {
+        const url = URL.createObjectURL(arquivo);
+        try {
+            const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(new Error("Não consegui abrir essa imagem.")); i.src = url; });
+            for (const lado of [1600, 1280, 1024]) {
+                const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+                const tela = document.createElement("canvas");
+                tela.width = Math.round(img.naturalWidth * escala);
+                tela.height = Math.round(img.naturalHeight * escala);
+                tela.getContext("2d").drawImage(img, 0, 0, tela.width, tela.height);
+                for (const qualidade of [0.82, 0.7, 0.6]) {
+                    const blob = await new Promise((ok) => tela.toBlob(ok, "image/jpeg", qualidade));
+                    if (blob && blob.size <= 1.5 * 1024 * 1024) return blob;
+                }
+            }
+            throw new Error("Não consegui reduzir essa foto. Tente outra.");
+        } finally { URL.revokeObjectURL(url); }
+    }
+    async function escolher(e) {
+        const arquivo = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!arquivo) return;
+        aviso("erro-foto", "");
+        try {
+            foto = await reduzir(arquivo);
+            const antiga = $("previa").src;
+            $("previa").src = URL.createObjectURL(foto);
+            if (antiga && antiga.startsWith("blob:")) URL.revokeObjectURL(antiga);
+            desenharLegenda();
+            $("bloco-previa").classList.remove("oculto");
+            $("btn-enviar").scrollIntoView({ behavior: "smooth", block: "end" });
+        } catch (err) { aviso("erro-foto", err.message); }
+    }
+    $("arquivo-camera").addEventListener("change", escolher);
+    $("arquivo-galeria").addEventListener("change", escolher);
+    $("obs").addEventListener("input", desenharLegenda);
+
+    $("btn-enviar").onclick = async () => {
+        if (!foto || !atual || enviando) return;
+        enviando = true;
+        const botao = $("btn-enviar"), rotulo = botao.innerHTML;
+        botao.disabled = true;
+        botao.innerHTML = '<svg class="icone girando" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg> Enviando…';
+        aviso("erro-foto", "");
+        try {
+            const r = await api("/api/pedidos/" + atual.id + "/foto", {
+                method: "POST",
+                headers: { "Content-Type": "image/jpeg", "X-Observacao": encodeURIComponent($("obs").value.trim()) },
+                body: foto,
+            });
+            $("texto-enviado").textContent = "A foto do pedido Nº " + atual.id + " foi para "
+                + (r.cliente || atual.nome_cliente || "o cliente") + " no WhatsApp e ficou registrada no painel.";
+            mostrar("tela-enviado");
+            carregarPedidos().catch(() => {});
+        } catch (err) { aviso("erro-foto", err.message); }
+        finally { enviando = false; botao.disabled = false; botao.innerHTML = rotulo; }
+    };
+    $("btn-outra-foto").onclick = () => abrirPedido(atual);
+    $("btn-outro-pedido").onclick = () => { history.replaceState(null, "", location.pathname); mostrar("tela-pedidos"); };
+
+    iniciar().catch(() => mostrar("tela-login"));
+})();
+</script>
+</body>
+</html>

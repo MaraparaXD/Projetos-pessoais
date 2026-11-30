@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env*
+!.env.exemplo
+sessoes.json
+*.sqlite3*
+*private*.pem
+output/
+dados/*
+!dados/.gitkeep
+produtos-imagens/
+midias/
+*.log
+backups/

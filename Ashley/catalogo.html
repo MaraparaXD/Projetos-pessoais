@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Catálogo - Sua empresa</title>
+    <link rel="icon" type="image/png" href="/painel-app/logo-empresa-64.png">
+    <link rel="apple-touch-icon" href="/painel-app/logo-empresa-192.png">
+    <link id="catalogo-manifesto" rel="manifest">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .product-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .product-card:active { transform: scale(0.98); }
+        .cart-bounce { animation: cartBounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes cartBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3) translateY(-2px); }
+        }
+        .modal-enter { transform: translateY(100%); opacity: 0; }
+        .modal-enter-active { transform: translateY(0); opacity: 1; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        @media (min-width: 768px) {
+            .modal-enter { transform: translateX(100%); opacity: 0; }
+            .modal-enter-active { transform: translateX(0); opacity: 1; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        }
+        .campo { width: 100%; background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.7rem 0.85rem; font-size: 1rem; outline: none; }
+        .campo:focus { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16,185,129,.35); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased pb-24 md:pb-12">
+
+    <!-- Header Mobile & Desktop -->
+    <header class="bg-white/90 backdrop-blur-lg border-b border-slate-100 sticky top-0 z-40 supports-[backdrop-filter]:bg-white/60">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <img src="/painel-app/logo-empresa-192.png" alt="Sua empresa" width="40" height="40" class="w-10 h-10 rounded-full flex-shrink-0">
+                <div>
+                    <h1 data-empresa class="text-xl font-bold tracking-tight text-slate-900 leading-tight">Sua empresa</h1>
+                    <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Catálogo de produtos</p>
+                </div>
+            </div>
+            <button onclick="toggleCart()" class="hidden md:flex relative items-center text-slate-700 bg-white border border-slate-200 hover:border-emerald-500 px-5 py-2.5 rounded-xl transition-all font-semibold shadow-sm hover:shadow-md">
+                <svg class="w-5 h-5 mr-2 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                Meu Pedido
+                <span id="desktop-badge" class="ml-2 bg-emerald-100 text-emerald-700 py-0.5 px-2 rounded-full text-xs hidden">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Banner Otimizado -->
+    <section class="relative bg-slate-900 text-white px-4 py-10 overflow-hidden">
+        <div class="absolute inset-0 opacity-40 mix-blend-overlay">
+            <img src="https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&w=1920&q=80" alt="Produtos da empresa" class="w-full h-full object-cover">
+        </div>
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+        <div class="relative max-w-4xl mx-auto z-10">
+            <span class="inline-block py-1.5 px-3 rounded-lg bg-emerald-500/20 backdrop-blur-md border border-emerald-500/30 text-emerald-100 text-[10px] font-black uppercase tracking-widest mb-3">Atendimento e vendas</span>
+            <h2 class="text-3xl md:text-5xl font-extrabold mb-3 leading-tight tracking-tight">O buquê perfeito<br>para cada momento.</h2>
+            <p class="text-sm md:text-lg text-slate-300 font-light max-w-md line-clamp-2">Flores frescas, arranjos e plantas selecionados à mão para presentear com carinho.</p>
+        </div>
+    </section>
+
+    <!-- Categorias (montadas a partir dos produtos do banco) -->
+    <nav class="max-w-6xl mx-auto px-4 pt-5 pb-3 sticky top-[73px] z-30 bg-slate-50/95 backdrop-blur supports-[backdrop-filter]:bg-slate-50/80 border-b border-slate-200/50">
+        <div class="relative mb-3">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path stroke-linecap="round" d="M21 21l-4.3-4.3"></path></svg>
+            <input id="busca" type="search" placeholder="Buscar flor, buquê, presente…" class="w-full bg-white border border-slate-200 rounded-full pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+        </div>
+        <div id="cat-bar" class="flex gap-3 overflow-x-auto no-scrollbar snap-x pb-1"></div>
+    </nav>
+
+    <!-- Monte seu Buquê -->
+    <section id="secao-builder" class="max-w-6xl mx-auto px-4 pt-4">
+        <button onclick="abrirBuilder()" class="w-full bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-3xl p-5 shadow-lg shadow-emerald-500/20 flex items-center gap-4 text-left hover:shadow-xl transition-shadow active:scale-[0.99]">
+            <div class="w-12 h-12 flex-shrink-0 rounded-2xl bg-white/20 flex items-center justify-center">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c1.5 2 1.5 4 0 6-1.5-2-1.5-4 0-6zm0 6c2-1.5 4-1.5 6 0-2 1.5-4 1.5-6 0zm0 0c-2-1.5-4-1.5-6 0 2 1.5 4 1.5 6 0zm0 0v12"></path></svg>
+            </div>
+            <div class="min-w-0">
+                <h3 class="text-white font-extrabold text-base">Monte seu Buquê</h3>
+                <p class="text-emerald-50 text-xs">Escolha a flor, as complementares, a embalagem e mais — do seu jeito.</p>
+            </div>
+            <svg class="w-5 h-5 text-white/80 ml-auto flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"></path></svg>
+        </button>
+    </section>
+
+    <!-- UI/UX: Calculadora Anti-Falha (Poka-Yoke) -->
+    <section class="max-w-6xl mx-auto px-4 py-4 mt-2">
+        <div class="bg-gradient-to-br from-emerald-50 to-white rounded-3xl border border-emerald-100 p-5 shadow-sm relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-emerald-200 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+            <div class="relative z-10">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    <h3 class="text-base font-bold text-slate-800">Calculadora de arranjos para eventos</h3>
+                </div>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="relative">
+                        <label class="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-slate-400 uppercase">Nº de mesas</label>
+                        <input type="number" id="calc-mesas" inputmode="decimal" class="w-full border border-slate-200 rounded-xl p-3 pt-3 pb-2 bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium" placeholder="Ex: 12">
+                    </div>
+                    <div class="relative">
+                        <label class="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-slate-400 uppercase">Arranjos/mesa</label>
+                        <input type="number" id="calc-por-mesa" inputmode="decimal" class="w-full border border-slate-200 rounded-xl p-3 pt-3 pb-2 bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm font-medium" placeholder="Ex: 1">
+                    </div>
+                </div>
+                <button onclick="calcularArranjos()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition active:scale-[0.98] text-sm flex items-center justify-center gap-2">
+                    Calcular Quantidade Ideal (+10%)
+                </button>
+                <div id="calc-result" class="mt-4 p-3 bg-white border border-emerald-100 rounded-xl text-emerald-800 text-sm hidden flex items-start gap-2 shadow-sm">
+                    <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                    <span id="calc-text" class="leading-snug"></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Grid de produtos (vem do banco) -->
+    <main class="max-w-6xl mx-auto px-4 py-4 mb-8">
+        <div id="grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="h-40 rounded-3xl bg-slate-200/60 animate-pulse"></div>
+            <div class="h-40 rounded-3xl bg-slate-200/60 animate-pulse"></div>
+            <div class="h-40 rounded-3xl bg-slate-200/60 animate-pulse"></div>
+        </div>
+        <p id="msg-grid" class="hidden text-center text-slate-500 text-sm py-16"></p>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-lg border-t border-slate-200 pb-safe z-40 supports-[backdrop-filter]:bg-white/80">
+        <div class="flex justify-around items-center px-2 py-3">
+            <button onclick="window.scrollTo(0,0)" class="flex flex-col items-center gap-1 text-emerald-600 w-16">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                <span class="text-[10px] font-bold">Início</span>
+            </button>
+            <button onclick="document.getElementById('calc-mesas').focus()" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-800 transition w-16">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                <span class="text-[10px] font-bold">Calculadora</span>
+            </button>
+            <button onclick="toggleCart()" class="relative -mt-6 flex flex-col items-center group">
+                <div class="bg-slate-900 text-white p-4 rounded-full shadow-xl shadow-slate-900/30 group-active:scale-95 transition-transform flex items-center justify-center border-4 border-slate-50">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    <span id="nav-badge" class="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-extrabold rounded-full h-5 w-5 flex items-center justify-center border-2 border-slate-900 opacity-0 transition-opacity">0</span>
+                </div>
+                <span class="text-[10px] font-bold mt-1 text-slate-800">Carrinho</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Bottom Sheet Cart Modal -->
+    <div id="cart-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <div id="cart-modal" class="fixed z-50 bottom-0 left-0 w-full h-[85vh] md:h-full md:top-0 md:left-auto md:right-0 md:w-full md:max-w-md bg-white rounded-t-3xl md:rounded-none shadow-2xl flex flex-col modal-enter">
+        <div class="w-full flex justify-center py-3 md:hidden" onTouchStart="handleTouchStart(event)" onTouchMove="handleTouchMove(event)" onTouchEnd="handleTouchEnd(event)">
+            <div class="w-12 h-1.5 bg-slate-200 rounded-full"></div>
+        </div>
+        <div class="px-6 pb-4 pt-2 md:pt-6 border-b border-slate-100 flex justify-between items-center bg-white">
+            <div>
+                <h3 id="modal-titulo" class="text-2xl font-extrabold text-slate-900">Seu Pedido</h3>
+                <p id="modal-sub" class="text-xs text-slate-500 font-medium">Reserva dos itens por tempo limitado</p>
+            </div>
+            <button onclick="toggleCart()" class="text-slate-400 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition active:scale-90" aria-label="Fechar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Tela 1: itens -->
+        <div id="view-cart" class="flex flex-col flex-grow min-h-0">
+            <div id="cart-items" class="p-6 flex-grow overflow-y-auto bg-slate-50/50"></div>
+            <div class="p-6 bg-white border-t border-slate-100 pb-safe md:pb-6">
+                <p id="lembrete-status" role="status" class="hidden mb-4 text-sm text-slate-700"></p>
+                <div class="flex justify-between items-end mb-1">
+                    <span class="font-bold text-slate-400 uppercase text-[10px] tracking-widest">Total dos itens</span>
+                    <span id="cart-total" class="font-black text-2xl text-slate-900 leading-none">R$ 0,00</span>
+                    <p id="cart-economia" class="text-xs text-emerald-700 font-bold mt-1" hidden></p>
+                </div>
+                <p id="aviso-frete" class="text-[11px] text-slate-400 mb-4">Frete calculado à parte, conforme o bairro.</p>
+                <button id="btn-continuar" onclick="handleContinuar()" class="w-full bg-emerald-500 text-white font-bold py-4 rounded-2xl hover:bg-emerald-600 transition-colors active:scale-95 shadow-lg shadow-emerald-500/30 disabled:opacity-40 disabled:shadow-none">Continuar</button>
+                <p class="aviso-politica hidden text-[11px] text-slate-400 mt-3 text-center leading-snug">Confira as condições de atendimento antes de finalizar. <button type="button" onclick="abrirPolitica()" class="underline font-semibold text-slate-500">Ver política da loja</button></p>
+            </div>
+        </div>
+
+        <!-- Tela 2: entrega ou retirada -->
+        <form id="view-form" class="hidden flex-col flex-grow min-h-0" onsubmit="enviarPedido(event)">
+            <p id="form-preco-conferido" class="px-5 py-3 text-sm font-bold text-emerald-800 bg-emerald-50" aria-live="polite"></p>
+            <div class="p-6 flex-grow overflow-y-auto bg-slate-50/50 space-y-5 text-sm">
+                <div class="grid grid-cols-2 gap-2" role="radiogroup">
+                    <label class="cursor-pointer"><input type="radio" name="tipo" value="entrega" class="peer sr-only" checked onchange="alternarTipo()"><span class="block text-center py-3 rounded-xl border border-slate-200 bg-white font-bold text-slate-600 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900">Entrega</span></label>
+                    <label class="cursor-pointer"><input type="radio" name="tipo" value="retirada" class="peer sr-only" onchange="alternarTipo()"><span class="block text-center py-3 rounded-xl border border-slate-200 bg-white font-bold text-slate-600 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900">Retirar na loja</span></label>
+                </div>
+
+                <fieldset id="bloco-entrega" class="space-y-3">
+                    <legend class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Quem vai receber</legend>
+                    <input id="rec-nome" placeholder="Nome de quem recebe *" class="campo">
+                    <input id="rec-contato" inputmode="tel" placeholder="Telefone de quem recebe *" class="campo">
+                    <div class="grid grid-cols-2 gap-3">
+                        <input id="ent-data" type="date" class="campo" aria-label="Data da entrega">
+                        <select id="ent-turno" class="campo" aria-label="Turno"><option value="manha">Manhã</option><option value="tarde">Tarde</option></select>
+                    </div>
+                    <input id="ent-end" placeholder="Rua / avenida *" class="campo">
+                    <div class="grid grid-cols-3 gap-3">
+                        <input id="ent-num" placeholder="Nº *" class="campo col-span-1">
+                        <input id="ent-bairro" list="lista-bairros" placeholder="Bairro *" class="campo col-span-2" oninput="mostrarFrete()">
+                    </div>
+                    <datalist id="lista-bairros"></datalist>
+                    <div id="frete-info" class="hidden text-xs rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-800 p-3"></div>
+                    <input id="ent-entre" placeholder="Entre quais ruas (opcional)" class="campo">
+                    <input id="ent-ref" placeholder="Ponto de referência (opcional)" class="campo">
+                </fieldset>
+
+                <fieldset id="bloco-retirada" class="hidden space-y-3">
+                    <legend class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Retirada na loja</legend>
+                    <input id="ret-nome" placeholder="Nome de quem vai retirar *" class="campo">
+                    <input id="ret-hor" placeholder="Horário previsto (ex.: hoje às 17h) *" class="campo">
+                    <p class="text-[11px] text-slate-500 leading-snug">Na retirada, a responsabilidade pelo transporte é de quem retira.</p>
+                </fieldset>
+
+                <fieldset class="space-y-3">
+                    <legend class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Cartão com mensagem (opcional)</legend>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input id="cart-rem" placeholder="De" class="campo">
+                        <input id="cart-dest" placeholder="Para" class="campo">
+                    </div>
+                    <label for="cart-msg" class="block text-sm font-semibold text-slate-700">Sua mensagem</label>
+                    <textarea id="cart-msg" rows="5" maxlength="10000" placeholder="Escreva a mensagem do cartão" aria-describedby="cart-msg-contador" class="campo"></textarea>
+                    <p id="cart-msg-contador" class="text-sm text-slate-600 text-right">0 / 10.000 caracteres</p>
+                    <textarea id="obs" rows="2" maxlength="500" placeholder="Observação para a loja (opcional)" class="campo"></textarea>
+                </fieldset>
+                <p id="erro-form" class="hidden text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-xl p-3"></p>
+            </div>
+            <div class="p-6 bg-white border-t border-slate-100 pb-safe md:pb-6 flex gap-3">
+                <button type="button" onclick="voltarCarrinho()" class="px-5 py-4 rounded-2xl border border-slate-200 font-bold text-slate-600 bg-white">Voltar</button>
+                <button id="btn-enviar" type="submit" class="flex-1 bg-emerald-500 text-white font-bold py-4 rounded-2xl hover:bg-emerald-600 active:scale-95 shadow-lg shadow-emerald-500/30 disabled:opacity-50">Fazer pedido</button>
+            </div>
+        </form>
+
+        <!-- Tela 3: confirmação -->
+        <div id="view-ok" class="hidden flex-col flex-grow min-h-0">
+            <div class="p-6 flex-grow overflow-y-auto bg-slate-50/50 text-center space-y-3">
+                <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <h4 id="ok-titulo" class="text-xl font-extrabold text-slate-900"></h4>
+                <p id="ok-texto" class="text-sm text-slate-600 leading-relaxed"></p>
+                <div id="ok-ajustes" class="hidden text-left text-xs bg-amber-50 border border-amber-100 text-amber-800 rounded-xl p-3"></div>
+            </div>
+            <div class="p-6 bg-white border-t border-slate-100 pb-safe md:pb-6 space-y-3">
+                <a id="ok-whats" target="_blank" rel="noopener" class="block text-center w-full bg-emerald-500 text-white font-bold py-4 rounded-2xl hover:bg-emerald-600 shadow-lg shadow-emerald-500/30">Falar com a loja no WhatsApp</a>
+                <button onclick="fecharOk()" class="w-full py-3 rounded-2xl border border-slate-200 font-bold text-slate-600 bg-white">Continuar vendo o catálogo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Sheet: Monte seu Buquê -->
+    <div id="builder-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <div id="builder-modal" class="fixed z-50 bottom-0 left-0 w-full h-[90vh] md:h-full md:top-0 md:left-auto md:right-0 md:w-full md:max-w-md bg-white rounded-t-3xl md:rounded-none shadow-2xl flex flex-col modal-enter">
+        <div class="w-full flex justify-center py-3 md:hidden">
+            <div class="w-12 h-1.5 bg-slate-200 rounded-full"></div>
+        </div>
+        <div class="px-6 pb-4 pt-2 md:pt-6 border-b border-slate-100 flex justify-between items-center bg-white">
+            <div>
+                <h3 class="text-xl font-extrabold text-slate-900">Monte seu Buquê</h3>
+                <p id="builder-step-label" class="text-xs text-slate-500 font-medium">Passo 1 de 4</p>
+            </div>
+            <button onclick="fecharBuilder()" class="text-slate-400 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition active:scale-90" aria-label="Fechar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="builder-body" class="p-6 flex-grow overflow-y-auto bg-slate-50/50"></div>
+        <div class="p-6 bg-white border-t border-slate-100 pb-safe md:pb-6 flex gap-3">
+            <button id="builder-voltar" onclick="builderVoltar()" class="px-5 py-4 rounded-2xl border border-slate-200 font-bold text-slate-600 bg-white">Voltar</button>
+            <button id="builder-avancar" onclick="builderAvancar()" class="flex-1 bg-emerald-500 text-white font-bold py-4 rounded-2xl hover:bg-emerald-600 active:scale-95 shadow-lg shadow-emerald-500/30">Avançar</button>
+        </div>
+    </div>
+
+    <!-- Política da loja -->
+    <div id="politica-overlay" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm items-end md:items-center justify-center md:p-4" onclick="fecharPolitica()">
+        <div class="bg-white w-full md:max-w-lg max-h-[85vh] rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="politica-titulo">
+            <div class="px-6 pt-6 pb-4 border-b border-slate-100 flex justify-between items-center">
+                <h3 id="politica-titulo" class="text-lg font-extrabold text-slate-900">Política da loja</h3>
+                <button onclick="fecharPolitica()" class="text-slate-400 bg-slate-100 hover:bg-slate-200 p-2 rounded-full" aria-label="Fechar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="politica-texto" class="px-6 py-5 overflow-y-auto space-y-3 text-sm text-slate-600 leading-relaxed"></div>
+            <div class="p-6 pt-3 pb-safe md:pb-6"><button onclick="fecharPolitica()" class="w-full bg-emerald-500 text-white font-bold py-3.5 rounded-2xl hover:bg-emerald-600">Entendi</button></div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-28 md:bottom-8 z-[60] bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity"></div>
+
+    <footer class="bg-white border-t border-slate-200 pt-8 pb-24 md:pb-8 text-center text-xs">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col items-center gap-2 text-slate-500">
+            <p>&copy; 2026 Sua empresa.</p>
+            <button type="button" onclick="abrirPolitica()" class="aviso-politica hidden underline font-semibold text-slate-600">Política da loja</button>
+            <p class="flex items-center gap-1 font-medium bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                Solução corporativa por <span class="font-bold text-slate-800">Aeterna IT Systems</span>
+            </p>
+        </div>
+    </footer>
+
+    <script src="/catalogo-lembretes.js?v=20261110"></script>
+    <script>
+        // ── Dados vêm do banco: /api/publico/catalogo (protegido pelo token do link) ──
+        const TOKEN = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+        const MODO = new URLSearchParams(location.search).get('modo') === 'orcamento' ? 'orcamento' : 'pedido';
+        let WHATS = '', RESERVA_MIN = 30;
+        let ITENS = [], FRETES = [], CATEGORIA = 'Todas', BUSCA = '', POLITICA = '';
+        let precosConferidos = new Map();
+        const lembrete = typeof CatalogoLembretes === 'function'
+            ? new CatalogoLembretes({ token: TOKEN, modo: MODO })
+            : { restaurarCarrinho: () => [], atualizar() {}, concluir() {}, interagir() {} };
+        let cart = lembrete.restaurarCarrinho(); // [{id, qty, incluso}]
+        let isCartOpen = false, touchStartY = 0, touchEndY = 0;
+
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const brl = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const $ = id => document.getElementById(id);
+        const item = id => ITENS.find(i => i.id === id);
+        $('cart-msg').addEventListener('input', () => {
+            $('cart-msg-contador').textContent = `${$('cart-msg').value.length.toLocaleString('pt-BR')} / 10.000 caracteres`;
+        });
+
+        function toast(msg) {
+            const t = $('toast'); t.textContent = msg; t.style.opacity = 1;
+            clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 2600);
+        }
+
+        function handleTouchStart(e) { touchStartY = e.changedTouches[0].screenY; }
+        document.addEventListener('ashley:lembrete', ev => toast(ev.detail));
+        function handleTouchMove(e) { touchEndY = e.changedTouches[0].screenY; }
+        function handleTouchEnd() { if (touchEndY > touchStartY + 50 && isCartOpen) toggleCart(); }
+
+        // Calculadora de arranjos para eventos: nº de mesas × arranjos por mesa, +10% de reposição
+        function calcularArranjos() {
+            const mesas = parseFloat($('calc-mesas').value), porMesa = parseFloat($('calc-por-mesa').value);
+            if (mesas && porMesa) {
+                const base = mesas * porMesa, total = Math.ceil(base * 1.10);
+                $('calc-text').innerHTML = `<strong>${total} arranjos</strong> recomendados.<br><span class="text-[10px] text-emerald-600">Evento: ${base.toFixed(0)} arranjos + 10% de reposição.</span>`;
+                $('calc-result').classList.remove('hidden');
+            }
+        }
+
+        // ── Catálogo ──
+        // Atualização em tempo real: recarrega sozinho enquanto a página está
+        // aberta e só redesenha quando algo mudou (preço, estoque, foto, produto
+        // novo). Carrinho, busca e categoria ficam como estão.
+        const ATUALIZAR_A_CADA_MS = 20000;
+        let ASSINATURA = '';
+        async function carregar(silencioso = false) {
+            try {
+                const r = await fetch('/api/publico/catalogo?token=' + encodeURIComponent(TOKEN), { cache: 'no-store' });
+                if (r.status === 403) return mostrarMsg('Este link do catálogo expirou. Volte à conversa no WhatsApp e peça um novo.');
+                if (!r.ok) throw new Error();
+                const d = await r.json();
+                const assinatura = JSON.stringify([d.itens, d.fretes, d.politica]);
+                if (assinatura === ASSINATURA) return;
+                ASSINATURA = assinatura;
+                const removidos = cart.filter(c => !(d.itens || []).some(i => i.id === c.id && i.disponivel > 0)).length;
+                ITENS = d.itens || []; FRETES = d.fretes || [];
+                if (d.empresa) {
+                    document.querySelectorAll('[data-empresa]').forEach(el => { el.textContent = d.empresa; });
+                    document.title = `Catálogo - ${d.empresa}`;
+                }
+                if (d.whatsapp) WHATS = d.whatsapp;
+                if (d.reserva_minutos) RESERVA_MIN = d.reserva_minutos;
+                POLITICA = d.politica || '';
+                document.querySelectorAll('.aviso-politica').forEach(el => el.classList.toggle('hidden', !POLITICA));
+                // tira do carrinho o que acabou e limita ao que há disponível
+                cart = cart.filter(c => item(c.id)).map(c => ({...c, qty: Math.min(c.qty, item(c.id).disponivel)}));
+                montarCategorias(); renderGrid(); updateCartUI(); montarBairros();
+                if (silencioso && removidos) toast('Um item do seu carrinho acabou de esgotar e foi retirado.');
+            } catch (e) {
+                // numa atualização automática, falha de rede não apaga o que já está na tela
+                if (!silencioso) mostrarMsg('Não foi possível carregar o catálogo agora. Tente de novo em instantes.');
+            }
+        }
+        setInterval(() => { if (!document.hidden) carregar(true); }, ATUALIZAR_A_CADA_MS);
+        function abrirPolitica() {
+            if (!POLITICA) return;
+            $('politica-texto').innerHTML = POLITICA.split(/\n+/).map(l => `<p>${esc(l)}</p>`).join('');
+            $('politica-overlay').classList.replace('hidden', 'flex');
+        }
+        function fecharPolitica() { $('politica-overlay').classList.replace('flex', 'hidden'); }
+        function mostrarMsg(txt) {
+            $('grid').innerHTML = ''; const m = $('msg-grid'); m.textContent = txt; m.classList.remove('hidden');
+        }
+
+        // "Destaques" = vitrine escolhida pela loja no painel (estrela em Produtos).
+        // Se houver algum, o catálogo abre nela; a busca sempre olha tudo.
+        let ABRIU_EM_DESTAQUES = false;
+        function montarCategorias() {
+            const temDestaque = ITENS.some(i => i.destaque);
+            const cats = [...(temDestaque ? ['Destaques'] : []), 'Todas', ...new Set(ITENS.map(i => i.categoria).filter(Boolean))];
+            if (temDestaque && !ABRIU_EM_DESTAQUES) { CATEGORIA = 'Destaques'; ABRIU_EM_DESTAQUES = true; }
+            if (!cats.includes(CATEGORIA)) CATEGORIA = 'Todas';
+            $('cat-bar').innerHTML = cats.map(c => {
+                const ativo = c === CATEGORIA;
+                return `<button data-cat="${esc(c)}" class="snap-start whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-semibold transition-colors ${ativo ? 'bg-slate-900 text-white shadow-md shadow-slate-900/20' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">${esc(c)}</button>`;
+            }).join('');
+            $('cat-bar').querySelectorAll('button').forEach(b => b.onclick = () => { CATEGORIA = b.dataset.cat; montarCategorias(); renderGrid(); });
+        }
+
+        function semImagemHTML() {
+            return '<div class="w-full h-full min-h-[8rem] flex items-center justify-center bg-gradient-to-br from-emerald-50 to-emerald-100 text-emerald-300"><svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3c1.5 2 1.5 4 0 6-1.5-2-1.5-4 0-6zm0 6c2-1.5 4-1.5 6 0-2 1.5-4 1.5-6 0zm0 0c-2-1.5-4-1.5-6 0 2 1.5 4 1.5 6 0zm0 0v12"></path></svg></div>';
+        }
+        function semImagem() { const d = document.createElement('div'); d.className = 'w-full h-full'; d.innerHTML = semImagemHTML(); return d; }
+        function thumb(i, cls) {
+            return `<div class="${cls} rounded-xl overflow-hidden bg-slate-100 flex-shrink-0">${i.url_imagem
+                ? `<img src="${esc(i.url_imagem)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.replaceWith(semImagem())">`
+                : semImagemHTML()}</div>`;
+        }
+
+        function renderGrid() {
+            const q = semAcento(BUSCA).trim();
+            const lista = ITENS.filter(i => (CATEGORIA === 'Todas' || (CATEGORIA === 'Destaques' ? (q || i.destaque) : i.categoria === CATEGORIA))
+                && (!q || semAcento(i.nome + ' ' + (i.descricao || '') + ' ' + (i.categoria || '')).includes(q)));
+            const msg = $('msg-grid');
+            if (!lista.length) {
+                $('grid').innerHTML = '';
+                msg.textContent = ITENS.length ? 'Nenhum item encontrado para essa busca.' : 'Nenhum item disponível no momento.';
+                msg.classList.remove('hidden'); return;
+            }
+            msg.classList.add('hidden');
+            $('grid').innerHTML = lista.map(i => {
+                const img = i.url_imagem
+                    ? `<img src="${esc(i.url_imagem)}" alt="${esc(i.nome)}" loading="lazy" class="w-full h-full object-cover" onerror="this.replaceWith(semImagem())">`
+                    : semImagemHTML();
+                const poucas = i.disponivel <= 3 ? `<div class="absolute top-2 left-2 bg-white/90 backdrop-blur text-[10px] font-black uppercase px-2 py-1 rounded-md text-amber-700 shadow-sm">${i.disponivel === 1 ? 'Última unidade' : 'Últimas unidades'}</div>` : '';
+                return `<div class="bg-white rounded-3xl border border-slate-100 overflow-hidden product-card flex md:flex-col shadow-sm">
+                    <div class="w-2/5 md:w-full md:h-56 relative overflow-hidden bg-slate-100 flex-shrink-0">${img}${poucas}</div>
+                    <div class="p-4 md:p-6 flex-grow flex flex-col justify-between w-3/5 md:w-full">
+                        <div>
+                            <h4 class="text-base md:text-xl font-bold text-slate-900 leading-tight">${esc(i.nome)}</h4>
+                            ${i.descricao ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2 md:line-clamp-3">${esc(i.descricao)}</p>` : ''}
+                        </div>
+                        <div class="mt-3 flex justify-between items-end">
+                            <div>
+                                <span class="text-[10px] text-slate-400 font-bold uppercase">${esc(i.categoria || '')}</span>
+                                ${i.desconto_unitario > 0 ? `<div class="text-xs text-slate-500 mb-1"><span class="sr-only">De </span><del>${brl(i.preco_original)}</del> · ${esc(i.campanha_desconto?.nome || 'Oferta')}</div>` : ''}
+                                <div class="text-lg md:text-2xl font-black text-emerald-600 leading-none">${brl(i.preco)}</div>
+                            </div>
+                            <button onclick="addToCart(${i.id})" aria-label="Adicionar ${esc(i.nome)}" class="bg-emerald-50 text-emerald-600 p-2.5 rounded-xl hover:bg-emerald-600 hover:text-white transition-colors active:scale-95 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        $('busca').addEventListener('input', e => { BUSCA = e.target.value; renderGrid(); });
+
+        // ── Carrinho ──
+        // Item "incluso" (ex.: folhagem do buquê montado) entra como linha
+        // separada de preço zero — por isso o mesmo produto pode aparecer
+        // duas vezes no carrinho (uma normal, uma incluso); toda operação
+        // de quantidade usa o ÍNDICE da linha, não o id, pra não confundir
+        // as duas.
+        function addToCart(id) {
+            lembrete.interagir();
+            const it = item(id); if (!it) return;
+            const c = cart.find(x => x.id === id && !x.incluso);
+            if (c && c.qty >= it.disponivel) return toast(`Só temos ${it.disponivel} unidade(s) de "${it.nome}".`);
+            c ? c.qty++ : cart.push({id, qty: 1, incluso: false});
+            updateCartUI();
+            [$('nav-badge'), $('desktop-badge')].forEach(b => { if (b) { b.classList.remove('opacity-0', 'hidden', 'cart-bounce'); void b.offsetWidth; b.classList.add('cart-bounce'); } });
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+        function mudarQtd(idx, delta) {
+            const c = cart[idx], it = c && item(c.id); if (!c || !it) return;
+            if (delta > 0 && c.qty >= it.disponivel) return toast(`Só temos ${it.disponivel} unidade(s) de "${it.nome}".`);
+            c.qty += delta;
+            if (c.qty <= 0) cart.splice(idx, 1);
+            updateCartUI();
+        }
+        function updateCartUI() {
+            lembrete.atualizar(cart);
+            const box = $('cart-items'), navBadge = $('nav-badge'), deskBadge = $('desktop-badge');
+            if (!cart.length) {
+                box.innerHTML = `<div class="flex flex-col items-center justify-center h-full text-center space-y-3 opacity-60"><div class="w-16 h-16 bg-slate-200 rounded-full flex items-center justify-center text-slate-400"><svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg></div><p class="text-base font-bold text-slate-700">Seu carrinho está vazio</p><p class="text-xs text-slate-500 max-w-[200px]">Os itens adicionados aparecerão aqui.</p></div>`;
+                $('cart-total').textContent = 'R$ 0,00'; $('cart-economia').hidden = true; $('btn-continuar').disabled = true;
+                navBadge.classList.add('opacity-0'); deskBadge.classList.add('hidden'); return;
+            }
+            let total = 0, count = 0, economia = 0;
+            box.innerHTML = '<div class="space-y-3">' + cart.map((c, idx) => {
+                const it = item(c.id), sub = c.incluso ? 0 : it.preco * c.qty; total += sub; count += c.qty;
+                economia += c.incluso ? 0 : (it.desconto_unitario || 0) * c.qty;
+                return `<div class="flex items-center bg-white p-3 md:p-4 rounded-2xl shadow-sm border border-slate-100 gap-3">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-bold text-slate-800 text-sm mb-1 truncate">${esc(it.nome)}${c.incluso ? ' <span class="text-emerald-600 text-[10px] font-black uppercase align-middle">· incluso</span>' : ''}</h4>
+                        <div class="flex items-center gap-2">
+                            <button onclick="mudarQtd(${idx},-1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black text-slate-600 active:scale-90" aria-label="Diminuir">&minus;</button>
+                            <span class="text-sm font-bold w-5 text-center">${c.qty}</span>
+                            <button onclick="mudarQtd(${idx},1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black text-slate-600 active:scale-90" aria-label="Aumentar">+</button>
+                            <span class="text-[10px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">${c.incluso ? 'Grátis' : brl(it.preco)}</span>
+                        </div>
+                    </div>
+                    <span class="font-black text-slate-900 text-sm">${c.incluso ? 'Grátis' : brl(sub)}</span>
+                </div>`;
+            }).join('') + '</div>';
+            $('cart-total').textContent = brl(total); $('btn-continuar').disabled = false;
+            $('cart-economia').hidden = economia <= 0;
+            $('cart-economia').textContent = `Economia de ${brl(economia)} em produtos`;
+            navBadge.textContent = count; deskBadge.textContent = count;
+            navBadge.classList.remove('opacity-0'); deskBadge.classList.remove('hidden');
+        }
+        function toggleCart() {
+            lembrete.interagir();
+            const modal = $('cart-modal'), overlay = $('cart-overlay');
+            isCartOpen = !isCartOpen;
+            overlay.classList.toggle('opacity-0', !isCartOpen); overlay.classList.toggle('pointer-events-none', !isCartOpen);
+            modal.classList.toggle('modal-enter-active', isCartOpen); modal.classList.toggle('modal-enter', !isCartOpen);
+            document.body.style.overflow = isCartOpen ? 'hidden' : '';
+        }
+
+        // ── Telas do modal ──
+        function tela(nome) {
+            ['view-cart', 'view-form', 'view-ok'].forEach(v => { $(v).classList.toggle('hidden', v !== 'view-' + nome); $(v).classList.toggle('flex', v === 'view-' + nome); });
+            const orc = MODO === 'orcamento';
+            $('modal-titulo').textContent = nome === 'ok' ? (orc ? 'Orçamento enviado' : 'Pedido enviado') : nome === 'form' ? 'Entrega ou retirada' : (orc ? 'Seu Orçamento' : 'Seu Pedido');
+            $('modal-sub').textContent = nome === 'ok' ? 'Obrigado!' : nome === 'cart' && orc ? 'Sem reserva — é só uma cotação' : `Os itens ficam reservados por ${RESERVA_MIN} min`;
+        }
+        function handleContinuar() {
+            if (!cart.length) return;
+            if (MODO === 'orcamento') return enviarOrcamento();
+            irParaForm();
+        }
+        function irParaForm() {
+            if (!cart.length) return;
+            precosConferidos = new Map(cart.map(c => [`${c.id}:${!!c.incluso}`, c.incluso ? 0 : item(c.id).preco]));
+            const totalConferido = cart.reduce((s, c) => s + precosConferidos.get(`${c.id}:${!!c.incluso}`) * c.qty, 0);
+            $('form-preco-conferido').textContent = `Produtos: ${brl(totalConferido)}. Frete e taxas são confirmados pela equipe.`;
+            const hoje = new Date(); hoje.setMinutes(hoje.getMinutes() - hoje.getTimezoneOffset());
+            $('ent-data').min = hoje.toISOString().slice(0, 10);
+            if (!$('ent-data').value) $('ent-data').value = $('ent-data').min;
+            $('erro-form').classList.add('hidden'); tela('form');
+        }
+        function voltarCarrinho() { tela('cart'); }
+        function fecharOk() { tela('cart'); toggleCart(); }
+        function alternarTipo() {
+            const ent = document.querySelector('input[name=tipo]:checked').value === 'entrega';
+            $('bloco-entrega').classList.toggle('hidden', !ent); $('bloco-retirada').classList.toggle('hidden', ent);
+        }
+        function montarBairros() { $('lista-bairros').innerHTML = FRETES.map(f => `<option value="${esc(f.bairro)}">`).join(''); }
+        function achaFrete() {
+            const b = semAcento($('ent-bairro').value).trim();
+            return b ? FRETES.find(f => semAcento(f.bairro) === b) : null;
+        }
+        function mostrarFrete() {
+            const box = $('frete-info'), f = achaFrete();
+            if (!$('ent-bairro').value.trim()) return box.classList.add('hidden');
+            box.classList.remove('hidden');
+            box.innerHTML = f ? `Frete para <strong>${esc(f.bairro)}</strong>: moto ${brl(f.valor_moto)} · carro ${brl(f.valor_carro)}. A loja confirma o tipo de entrega.`
+                              : 'Bairro fora da tabela — a loja informa o valor do frete pelo WhatsApp.';
+        }
+
+        async function enviarPedido(ev) {
+            ev.preventDefault();
+            const tipo = document.querySelector('input[name=tipo]:checked').value, v = id => $(id).value.trim();
+            const erro = $('erro-form'); erro.classList.add('hidden');
+            const entrega = { tipo };
+            if (tipo === 'entrega') {
+                Object.assign(entrega, { recebedor_nome: v('rec-nome'), recebedor_contato: v('rec-contato'), data: v('ent-data'),
+                    turno: v('ent-turno'), endereco: v('ent-end'), numero: v('ent-num'), bairro: v('ent-bairro'),
+                    entre_ruas: v('ent-entre'), ponto_referencia: v('ent-ref') });
+                const f = achaFrete(); if (f) { entrega.frete_moto = f.valor_moto; entrega.frete_carro = f.valor_carro; }
+            } else {
+                Object.assign(entrega, { retirada_nome: v('ret-nome'), retirada_horario: v('ret-hor') });
+            }
+            if (v('cart-rem') || v('cart-dest') || v('cart-msg')) entrega.cartao = { remetente: v('cart-rem'), destinatario: v('cart-dest'), mensagem: v('cart-msg') };
+
+            const btn = $('btn-enviar'); btn.disabled = true; btn.textContent = 'Enviando…';
+            try {
+                const r = await fetch('/api/publico/pedido', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: TOKEN, itens: cart.map(c => ({ produto_id: c.id, qtd: c.qty, incluso: !!c.incluso, preco_conferido: precosConferidos.get(`${c.id}:${!!c.incluso}`) })), entrega, observacao: v('obs') }) });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) { if (r.status === 409) { await carregar(true); tela('cart'); toast(d.detail || 'Confira o carrinho atualizado.'); } erro.textContent = d.detail || 'Não foi possível enviar o pedido.'; erro.classList.remove('hidden'); erro.scrollIntoView({ block: 'nearest' }); return; }
+                lembrete.concluir(); cart = []; updateCartUI();
+                $('ok-titulo').textContent = `Pedido Nº ${d.pedido} recebido!`;
+                $('ok-texto').innerHTML = `Total dos itens: <strong>${brl(d.total)}</strong>.<br>Reservamos seus itens por <strong>${d.reserva_minutos} min</strong>. Uma atendente vai falar com você no WhatsApp para confirmar pagamento e entrega.`;
+                const aj = $('ok-ajustes');
+                if (d.ajustes && d.ajustes.length) { aj.innerHTML = '<strong>Ajustes:</strong> ' + d.ajustes.map(esc).join('; '); aj.classList.remove('hidden'); } else aj.classList.add('hidden');
+                $('ok-whats').href = `https://wa.me/${WHATS}?text=` + encodeURIComponent(`Oi! Acabei de fazer o pedido Nº ${d.pedido} pelo catálogo.`);
+                tela('ok'); carregar();
+            } catch (e) {
+                erro.textContent = 'Falha de conexão. Confira sua internet e tente de novo.'; erro.classList.remove('hidden');
+            } finally { btn.disabled = false; btn.textContent = 'Fazer pedido'; }
+        }
+
+        // Modo orçamento: sem entrega, sem reserva — vai direto do carrinho
+        // pro endpoint de orçamento (ver handleContinuar).
+        async function enviarOrcamento() {
+            const btn = $('btn-continuar'); btn.disabled = true; btn.textContent = 'Enviando…';
+            try {
+                const r = await fetch('/api/publico/orcamento', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token: TOKEN, itens: cart.map(c => ({ produto_id: c.id, qtd: c.qty, incluso: !!c.incluso })) }) });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) { toast(d.detail || 'Não foi possível gerar o orçamento.'); return; }
+                lembrete.concluir(); cart = []; updateCartUI();
+                $('ok-titulo').textContent = `Orçamento Nº ${d.orcamento} gerado!`;
+                $('ok-texto').innerHTML = `Total: <strong>${brl(d.total)}</strong>.<br>Validade de 7 dias, sujeito à disponibilidade de estoque. Te mandei os detalhes no WhatsApp.`;
+                const aj = $('ok-ajustes');
+                if (d.ajustes && d.ajustes.length) { aj.innerHTML = '<strong>Ajustes:</strong> ' + d.ajustes.map(esc).join('; '); aj.classList.remove('hidden'); } else aj.classList.add('hidden');
+                $('ok-whats').href = `https://wa.me/${WHATS}?text=` + encodeURIComponent(`Oi! Acabei de pedir o orçamento Nº ${d.orcamento} pelo catálogo.`);
+                tela('ok'); carregar();
+            } catch (e) {
+                toast('Falha de conexão. Confira sua internet e tente de novo.');
+            } finally { btn.disabled = false; btn.textContent = MODO === 'orcamento' ? 'Pedir orçamento' : 'Continuar'; }
+        }
+
+        // ── Monte seu Buquê (wizard) ──
+        let builderPasso = 1;
+        let bFlor = null, bFlorQtd = 1, bComplementares = {}, bEmbalagem = null, bExtras = {};
+
+        function passoFlorPrincipal() {
+            const opcoes = ITENS.filter(i => i.categoria === 'Buquês' && !i.nome.includes('Buquê') && i.disponivel > 0);
+            if (!opcoes.length) return '<p class="text-sm text-slate-500">Nenhuma flor avulsa disponível agora.</p>';
+            return `
+            <p class="text-sm text-slate-600 mb-4">Escolha o tipo de flor e quantas hastes você quer no buquê.</p>
+            <div class="grid grid-cols-2 gap-3">
+                ${opcoes.map(i => `
+                <button onclick="bSelecionarFlor(${i.id})" class="text-left p-3 rounded-2xl border-2 ${bFlor === i.id ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200'} bg-white">
+                    ${thumb(i, 'w-full h-20 mb-2')}
+                    <div class="font-bold text-sm text-slate-800">${esc(i.nome)}</div>
+                    <div class="text-emerald-600 font-black text-sm">${brl(i.preco)} <span class="text-slate-400 font-normal text-xs">/un</span></div>
+                </button>`).join('')}
+            </div>
+            ${bFlor ? `
+            <div class="mt-5 flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-4">
+                <span class="font-bold text-sm text-slate-700">Quantidade</span>
+                <div class="flex items-center gap-3">
+                    <button onclick="bMudarFlorQtd(-1)" class="w-8 h-8 rounded-lg bg-slate-100 font-black">&minus;</button>
+                    <span class="font-bold w-6 text-center">${bFlorQtd}</span>
+                    <button onclick="bMudarFlorQtd(1)" class="w-8 h-8 rounded-lg bg-slate-100 font-black">+</button>
+                </div>
+            </div>` : ''}`;
+        }
+        function bSelecionarFlor(id) { bFlor = id; bFlorQtd = Math.max(1, bFlorQtd); renderBuilderPasso(); }
+        function bMudarFlorQtd(d) {
+            const it = item(bFlor); if (!it) return;
+            bFlorQtd = Math.max(1, Math.min(bFlorQtd + d, it.disponivel));
+            renderBuilderPasso();
+        }
+
+        function passoComplementares() {
+            const opcoes = ITENS.filter(i => i.categoria === 'Buquês (componentes)' &&
+                (i.nome.startsWith('Astromélia') || i.nome.startsWith('Flor do Campo')) && i.disponivel > 0);
+            return `
+            <p class="text-sm text-slate-600 mb-1">Opcional, mas deixa o buquê mais encorpado — cobrado por haste.</p>
+            <p class="text-xs text-slate-400 mb-4">Escolha a cor predominante e a quantidade de cada uma.</p>
+            <div class="space-y-2">
+                ${opcoes.map(i => { const qtd = bComplementares[i.id] || 0; return `
+                <div class="flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2.5 min-w-0">${thumb(i, 'w-10 h-10')}<div class="font-bold text-sm text-slate-800 truncate">${esc(i.nome)}</div></div>
+                        <div class="text-emerald-600 font-black text-xs">${brl(i.preco)}/haste</div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button onclick="bMudarComplementar(${i.id},-1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black">&minus;</button>
+                        <span class="font-bold w-5 text-center text-sm">${qtd}</span>
+                        <button onclick="bMudarComplementar(${i.id},1)" class="w-7 h-7 rounded-lg bg-slate-100 font-black">+</button>
+                    </div>
+                </div>`; }).join('') || '<p class="text-sm text-slate-500">Nenhuma complementar disponível agora.</p>'}
+            </div>`;
+        }
+        function bMudarComplementar(id, d) {
+            const it = item(id); if (!it) return;
+            const atual = bComplementares[id] || 0;
+            const novo = Math.max(0, Math.min(atual + d, it.disponivel));
+            if (novo) bComplementares[id] = novo; else delete bComplementares[id];
+            renderBuilderPasso();
+        }
+
+        function passoEmbalagem() {
+            const opcoes = ITENS.filter(i => i.categoria === 'Buquês (componentes)' && i.nome.startsWith('Embalagem') && i.disponivel > 0);
+            if (!bEmbalagem && opcoes.length) bEmbalagem = (opcoes.find(o => o.preco === 0) || opcoes[0]).id;
+            return `
+            <p class="text-sm text-slate-600 mb-4">A embalagem padrão vem inclusa — ou escolha uma especial por um valor a mais.</p>
+            <div class="grid grid-cols-1 gap-2">
+                ${opcoes.map(i => `
+                <button onclick="bSelecionarEmbalagem(${i.id})" class="flex items-center justify-between text-left p-3 rounded-2xl border-2 ${bEmbalagem === i.id ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200'} bg-white">
+                    <span class="flex items-center gap-2.5">${thumb(i, 'w-10 h-10')}<span class="font-bold text-sm text-slate-800">${esc(i.nome)}</span></span>
+                    <span class="font-black text-sm ${i.preco === 0 ? 'text-emerald-600' : 'text-slate-700'}">${i.preco === 0 ? 'Grátis' : brl(i.preco)}</span>
+                </button>`).join('') || '<p class="text-sm text-slate-500">Nenhuma embalagem disponível agora.</p>'}
+            </div>`;
+        }
+        function bSelecionarEmbalagem(id) { bEmbalagem = id; renderBuilderPasso(); }
+
+
+        function passoExtras() {
+            const cats = ['Chocolates e Vinhos', 'Presentes e Cestas'];
+            const opcoes = ITENS.filter(i => cats.includes(i.categoria) && i.disponivel > 0).slice(0, 12);
+            const flor = item(bFlor), emb = item(bEmbalagem);
+            let subtotal = flor ? flor.preco * bFlorQtd : 0;
+            subtotal += Object.entries(bComplementares).reduce((s, [id, q]) => s + (item(+id)?.preco || 0) * q, 0);
+            subtotal += emb ? emb.preco : 0;
+            subtotal += Object.entries(bExtras).reduce((s, [id, q]) => s + (item(+id)?.preco || 0) * q, 0);
+            return `
+            <p class="text-sm text-slate-600 mb-3">Quer completar com algo? (opcional)</p>
+            <div class="grid grid-cols-2 gap-2 mb-5">
+                ${opcoes.map(i => { const qtd = bExtras[i.id] || 0; return `
+                <div class="p-2.5 rounded-xl border ${qtd ? 'border-emerald-400 bg-emerald-50/50' : 'border-slate-200 bg-white'}">
+                    ${thumb(i, 'w-full h-16 mb-1.5')}
+                    <div class="font-bold text-xs text-slate-800 truncate">${esc(i.nome)}</div>
+                    <div class="text-emerald-600 font-black text-xs mb-1.5">${brl(i.preco)}</div>
+                    <div class="flex items-center justify-between">
+                        <button onclick="bMudarExtra(${i.id},-1)" class="w-6 h-6 rounded bg-slate-100 font-black text-xs">&minus;</button>
+                        <span class="font-bold text-xs">${qtd}</span>
+                        <button onclick="bMudarExtra(${i.id},1)" class="w-6 h-6 rounded bg-slate-100 font-black text-xs">+</button>
+                    </div>
+                </div>`; }).join('')}
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-100 p-4 space-y-1.5 text-sm">
+                <div class="flex justify-between"><span class="text-slate-500">Flor principal</span><span class="font-bold text-right">${flor ? `${bFlorQtd}× ${esc(flor.nome)}` : '—'}</span></div>
+                ${Object.keys(bComplementares).length ? `<div class="flex justify-between"><span class="text-slate-500">Complementares</span><span class="font-bold text-right">${Object.entries(bComplementares).map(([id, q]) => `${q}×${esc(item(+id)?.nome || '')}`).join(', ')}</span></div>` : ''}
+                <div class="flex justify-between"><span class="text-slate-500">Embalagem</span><span class="font-bold">${emb ? esc(emb.nome) : '—'}</span></div>
+                <div class="flex justify-between pt-2 border-t border-slate-100 text-base"><span class="font-bold">Total</span><span class="font-black text-emerald-600">${brl(subtotal)}</span></div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-3">Cartão com mensagem e entrega/retirada são escolhidos no próximo passo, junto do carrinho.</p>`;
+        }
+        function bMudarExtra(id, d) {
+            const it = item(id); if (!it) return;
+            const atual = bExtras[id] || 0;
+            const novo = Math.max(0, Math.min(atual + d, it.disponivel));
+            if (novo) bExtras[id] = novo; else delete bExtras[id];
+            renderBuilderPasso();
+        }
+
+        const PASSOS_BUILDER = [
+            { titulo: 'Flor principal', render: passoFlorPrincipal, valido: () => !!bFlor },
+            { titulo: 'Flores complementares', render: passoComplementares, valido: () => true },
+            { titulo: 'Embalagem', render: passoEmbalagem, valido: () => !!bEmbalagem },
+            { titulo: 'Finalizar', render: passoExtras, valido: () => true },
+        ];
+        function renderBuilderPasso() {
+            const p = PASSOS_BUILDER[builderPasso - 1];
+            $('builder-step-label').textContent = `Passo ${builderPasso} de ${PASSOS_BUILDER.length} · ${p.titulo}`;
+            $('builder-body').innerHTML = p.render();
+            $('builder-voltar').textContent = builderPasso === 1 ? 'Cancelar' : 'Voltar';
+            $('builder-avancar').textContent = builderPasso === PASSOS_BUILDER.length ? 'Adicionar ao carrinho' : 'Avançar';
+        }
+        function abrirBuilder() {
+            if (!ITENS.length) return toast('Catálogo ainda carregando, tenta de novo em instantes.');
+            bFlor = null; bFlorQtd = 1; bComplementares = {}; bEmbalagem = null; bExtras = {};
+            builderPasso = 1;
+            renderBuilderPasso();
+            $('builder-overlay').classList.remove('opacity-0', 'pointer-events-none');
+            $('builder-modal').classList.remove('modal-enter'); $('builder-modal').classList.add('modal-enter-active');
+            document.body.style.overflow = 'hidden';
+        }
+        function fecharBuilder() {
+            $('builder-overlay').classList.add('opacity-0', 'pointer-events-none');
+            $('builder-modal').classList.remove('modal-enter-active'); $('builder-modal').classList.add('modal-enter');
+            document.body.style.overflow = '';
+        }
+        function builderVoltar() {
+            if (builderPasso === 1) return fecharBuilder();
+            builderPasso--; renderBuilderPasso();
+        }
+        function builderAvancar() {
+            const p = PASSOS_BUILDER[builderPasso - 1];
+            if (!p.valido()) return toast('Escolha a flor principal.');
+            if (builderPasso === PASSOS_BUILDER.length) return finalizarBuilder();
+            builderPasso++; renderBuilderPasso();
+        }
+        function bAdicionarAoCarrinho(id, qty, incluso) {
+            if (!id || qty < 1) return;
+            const c = cart.find(x => x.id === id && !!x.incluso === !!incluso);
+            if (c) c.qty += qty; else cart.push({ id, qty, incluso: !!incluso });
+        }
+        function finalizarBuilder() {
+            bAdicionarAoCarrinho(bFlor, bFlorQtd, false);
+            Object.entries(bComplementares).forEach(([id, q]) => bAdicionarAoCarrinho(+id, q, false));
+            bAdicionarAoCarrinho(bEmbalagem, 1, false);
+            const folhagemGenerica = ITENS.find(i => i.nome.startsWith('Folhagem (a critério'));
+            if (folhagemGenerica) bAdicionarAoCarrinho(folhagemGenerica.id, 1, true);
+            Object.entries(bExtras).forEach(([id, q]) => bAdicionarAoCarrinho(+id, q, false));
+            updateCartUI();
+            fecharBuilder();
+            toast('Buquê adicionado ao carrinho!');
+            if (!isCartOpen) toggleCart();
+        }
+
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(true); });
+        if (MODO === 'orcamento') {
+            $('btn-continuar').textContent = 'Pedir orçamento';
+            $('aviso-frete').textContent = 'Orçamento sem compromisso — validade de 7 dias.';
+        }
+        if (!cart.length) updateCartUI();
+        tela('cart'); carregar();
+    </script>
+</body>
+</html>
