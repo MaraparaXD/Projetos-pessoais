@@ -14,6 +14,9 @@ def test_bundle_e_estilos_de_foto_estao_ligados_ao_painel():
     assert html.count("/painel-app/produto-foto.css?v=") == 1
     codigo = bundle.read_text(encoding="utf-8")
     assert "Foto do produto" in codigo
+    assert "ashley-product-photo-camera" in codigo
+    assert "Escolher arquivo" in codigo
+    assert 'aria-hidden":"true"' in codigo
     assert "image/jpeg" in codigo and "image/png" in codigo and "image/webp" in codigo
     assert "remover_foto" in codigo and "conteudo_base64" in codigo
 

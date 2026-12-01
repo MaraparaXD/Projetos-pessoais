@@ -17,6 +17,24 @@ async function AshleySaveProduct(data) {
   return j("/api/produtos", fields);
 }
 
+function AshleyCameraIcon() {
+  return P.jsxs("svg", {
+    className: "ashley-product-photo-camera",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    focusable: "false",
+    "aria-hidden": "true",
+    children: [
+      P.jsx("path", { d: "M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3l-1.5-2Z" }),
+      P.jsx("circle", { cx: 12, cy: 13, r: 3 })
+    ]
+  });
+}
+
 function AshleyProductPhoto({ file, current, removed, error, onChange, onRemove, onRestore }) {
   const [preview, setPreview] = _.useState("");
   const input = _.useRef(null);
@@ -49,19 +67,34 @@ function AshleyProductPhoto({ file, current, removed, error, onChange, onRemove,
     } else onChange(chosen, "");
   };
   const jsx = P.jsx, jsxs = P.jsxs;
+  const hasCurrent = current && !removed;
+  const action = file || hasCurrent ? "Trocar foto" : "Adicionar foto";
+  const detail = file
+    ? file.name
+    : hasCurrent
+      ? "Selecione outra imagem para substituir a atual."
+      : "Escolha uma imagem JPG, PNG ou WebP.";
   return jsxs("div", { className: "ashley-product-photo", children: [
-    jsx("label", { htmlFor: id, className: "ashley-product-photo-label", children: "Foto do produto" }),
+    jsx("span", { id: id + "-label", className: "ashley-product-photo-label", children: "Foto do produto" }),
     jsx("p", { id: id + "-help", className: "ashley-product-photo-help",
       children: "JPG, PNG ou WebP, até 5 MB. A foto aparecerá no catálogo depois de salvar." }),
-    jsx("input", { ref: input, id, type: "file",
+    jsx("input", { ref: input, id, type: "file", className: "ashley-product-photo-input",
       accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", onChange: select,
+      "aria-labelledby": id + "-label " + id + "-action",
       "aria-describedby": id + "-help" + (error ? " " + id + "-error" : ""), "aria-invalid": !!error }),
+    jsxs("label", { htmlFor: id, className: "ashley-product-photo-picker", children: [
+      jsx("span", { className: "ashley-product-photo-icon", children: jsx(AshleyCameraIcon, {}) }),
+      jsxs("span", { className: "ashley-product-photo-copy", children: [
+        jsx("strong", { id: id + "-action", className: "ashley-product-photo-title", children: action }),
+        jsx("span", { className: "ashley-product-photo-detail", children: detail })
+      ] }),
+      jsx("span", { className: "ashley-product-photo-cta", "aria-hidden": "true", children: "Escolher arquivo" })
+    ] }),
     source
       ? jsx("img", { src: source, alt: file ? "Prévia da foto selecionada" : "Foto atual do produto",
           className: "ashley-product-photo-preview" })
       : jsx("p", { className: "ashley-product-photo-help", role: "status",
           children: removed ? "A foto atual será removida ao salvar." : "Nenhuma foto selecionada." }),
-    file && jsx("p", { className: "ashley-product-photo-name", children: file.name }),
     error && jsx("p", { id: id + "-error", role: "alert", className: "ashley-product-photo-error", children: error }),
     jsxs("div", { className: "ashley-product-photo-actions", children: [
       (file || current && !removed) && jsx("button", { type: "button", className: "btn-secondary",
